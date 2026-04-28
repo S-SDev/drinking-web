@@ -1,0 +1,22 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PUBLIC_SUPABASE_URL: ${PUBLIC_SUPABASE_URL}
+        PUBLIC_SUPABASE_ANON_KEY: ${PUBLIC_SUPABASE_ANON_KEY}
+        PUBLIC_SITE_URL: ${PUBLIC_SITE_URL}
+    image: drinking-web:latest
+    container_name: drinking-web
+    restart: unless-stopped
+    # Publicamos solo en localhost — el acceso público va a través del Cloudflare Tunnel.
+    # Si algún día quieres exponerlo a la LAN, cambia "127.0.0.1:8080" por "0.0.0.0:8080".
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s

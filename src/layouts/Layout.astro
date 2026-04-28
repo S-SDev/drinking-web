@@ -1,0 +1,63 @@
+---
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = 'Drinking — Únete por invitación',
+  description = 'La app social para compartir momentos con tus amigos. Solo por invitación.',
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#F5F4F1" />
+    <meta name="description" content={description} />
+    <meta name="robots" content="noindex, nofollow" />
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <!-- Outfit (fuente del diseño) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap"
+    />
+
+    <title>{title}</title>
+  </head>
+  <body class="min-h-dvh bg-bg-primary text-text-primary antialiased">
+    <main class="app-main">
+      <slot />
+    </main>
+    <style>
+      .app-main {
+        margin-inline: auto;
+        display: flex;
+        flex-direction: column;
+        min-height: 100dvh;
+        max-width: 440px;
+        /* Padding responsive + safe-area-inset para iPhone con notch / home bar */
+        padding-inline: max(24px, env(safe-area-inset-left));
+        padding-top: calc(24px + env(safe-area-inset-top));
+        padding-bottom: calc(24px + env(safe-area-inset-bottom));
+      }
+      @media (min-width: 420px) {
+        .app-main {
+          padding-top: calc(40px + env(safe-area-inset-top));
+          padding-bottom: calc(40px + env(safe-area-inset-bottom));
+        }
+      }
+    </style>
+  </body>
+</html>
+
+<style is:global>
+  @import '../styles/global.css';
+</style>

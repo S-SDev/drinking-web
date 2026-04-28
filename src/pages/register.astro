@@ -1,0 +1,249 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Crear cuenta · Drinking">
+  <!-- Header con logo centrado -->
+  <header class="pt-6 pb-8 flex flex-col items-center">
+    <h1 class="brand-logo text-[38px] leading-none">drinking</h1>
+  </header>
+
+  <!-- Contenido dinámico: estados de validación -->
+  <section id="state-loading" class="card px-6 py-8 text-center">
+    <div class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-bg-muted">
+      <svg class="h-5 w-5 animate-spin text-accent-blue" viewBox="0 0 24 24" fill="none">
+        <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" stroke-opacity="0.2" />
+        <path d="M22 12a10 10 0 0 1-10 10" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+      </svg>
+    </div>
+    <p class="mt-4 text-[15px] text-text-secondary">Validando tu invitación…</p>
+  </section>
+
+  <section id="state-invalid" hidden class="card px-6 py-8 text-center">
+    <div class="mx-auto h-12 w-12 rounded-full bg-[#FDECEC] flex items-center justify-center">
+      <svg class="h-6 w-6 text-[#B54747]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10" />
+        <line x1="12" y1="8" x2="12" y2="12" />
+        <line x1="12" y1="16" x2="12.01" y2="16" />
+      </svg>
+    </div>
+    <h2 class="mt-4 text-[22px] font-bold">Invitación no válida</h2>
+    <p id="invalid-reason" class="mt-2 text-[15px] text-text-secondary">
+      Este enlace ya no funciona.
+    </p>
+    <p class="mt-4 text-[13px] text-text-tertiary">
+      Pide a la persona que te invitó que te envíe uno nuevo.
+    </p>
+  </section>
+
+  <!-- Formulario de registro -->
+  <section id="state-form" hidden>
+    <div id="invite-summary" class="alert alert-info mb-5">
+      <!-- rellenado por JS -->
+    </div>
+
+    <form id="register-form" class="space-y-4" novalidate>
+      <div>
+        <label for="email" class="field-label">Correo electrónico</label>
+        <input
+          id="email"
+          name="email"
+          type="email"
+          class="field"
+          autocomplete="email"
+          inputmode="email"
+          autocapitalize="none"
+          autocorrect="off"
+          spellcheck="false"
+          placeholder="tu@correo.com"
+          required
+        />
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="name" class="field-label">Nombre</label>
+          <input
+            id="name"
+            name="name"
+            type="text"
+            class="field"
+            autocomplete="given-name"
+            autocapitalize="words"
+            placeholder="Tu nombre"
+            required
+          />
+        </div>
+        <div>
+          <label for="username" class="field-label">Usuario</label>
+          <input
+            id="username"
+            name="username"
+            type="text"
+            class="field"
+            autocomplete="username"
+            autocapitalize="none"
+            autocorrect="off"
+            spellcheck="false"
+            placeholder="@tuusername"
+            required
+          />
+        </div>
+      </div>
+
+      <div>
+        <label for="password" class="field-label">Contraseña</label>
+        <input id="password" name="password" type="password" class="field" autocomplete="new-password" placeholder="Mínimo 8 caracteres" required minlength="8" />
+      </div>
+
+      <div>
+        <label for="confirm" class="field-label">Confirmar contraseña</label>
+        <input id="confirm" name="confirm" type="password" class="field" autocomplete="new-password" placeholder="Repite la contraseña" required minlength="8" />
+      </div>
+
+      <div id="form-error" class="alert alert-error" hidden></div>
+
+      <p class="text-[12px] text-text-tertiary text-center pt-2">
+        Al registrarte aceptas los
+        <a href="/terms" class="underline decoration-border-strong underline-offset-2">términos</a>
+        y la
+        <a href="/privacy" class="underline decoration-border-strong underline-offset-2">privacidad</a>.
+      </p>
+
+      <div class="pt-2 space-y-3">
+        <button id="submit-btn" type="submit" class="btn-primary w-full">
+          <span id="submit-label">Crear cuenta</span>
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Footer fijo al fondo -->
+  <footer class="mt-auto pt-10 pb-2 text-center text-[12px] text-text-tertiary">
+    © 2026 Drinking
+  </footer>
+</Layout>
+
+<script>
+  import { validateInvite, registerWithInvite } from '../lib/supabase';
+
+  const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+
+  function show(id: string) {
+    ['state-loading', 'state-invalid', 'state-form'].forEach((s) => {
+      const el = $(s);
+      if (el) el.hidden = s !== id;
+    });
+  }
+
+  function setInvalidReason(reason: string) {
+    const msg: Record<string, string> = {
+      expired: 'Esta invitación ha expirado. Las invitaciones duran 3 días.',
+      already_used: 'Esta invitación ya se usó para crear una cuenta.',
+      not_found: 'No encontramos esta invitación. Revisa el enlace del email.',
+      unknown: 'Algo ha fallado. Intenta abrir el enlace del email de nuevo.',
+    };
+    const el = $('invalid-reason');
+    if (el) el.textContent = msg[reason] ?? msg.unknown;
+  }
+
+  async function init() {
+    const params = new URLSearchParams(window.location.search);
+    const code = (params.get('code') ?? '').trim();
+
+    if (!code) {
+      setInvalidReason('not_found');
+      show('state-invalid');
+      return;
+    }
+
+    const result = await validateInvite(code);
+
+    if (!result.valid) {
+      setInvalidReason(result.reason);
+      show('state-invalid');
+      return;
+    }
+
+    // Email pre-rellenado y pista de quién invita
+    const emailInput = $<HTMLInputElement>('email');
+    emailInput.value = result.invitedEmail;
+
+    const summary = $('invite-summary');
+    if (result.invitedByName) {
+      summary.innerHTML = `<strong>${escapeHtml(result.invitedByName)}</strong> te ha invitado a Drinking. Completa el registro con <strong>${escapeHtml(result.invitedEmail)}</strong>.`;
+    } else {
+      summary.textContent = `Has sido invitado a Drinking. Completa el registro con ${result.invitedEmail}.`;
+    }
+
+    show('state-form');
+
+    $('register-form').addEventListener('submit', (e) => onSubmit(e, code));
+  }
+
+  async function onSubmit(e: Event, code: string) {
+    e.preventDefault();
+
+    const form = e.currentTarget as HTMLFormElement;
+    const fd = new FormData(form);
+    const password = String(fd.get('password') ?? '');
+    const confirm = String(fd.get('confirm') ?? '');
+
+    const errorBox = $('form-error');
+    errorBox.hidden = true;
+
+    if (password !== confirm) {
+      errorBox.textContent = 'Las contraseñas no coinciden.';
+      errorBox.hidden = false;
+      return;
+    }
+    if (password.length < 8) {
+      errorBox.textContent = 'La contraseña debe tener al menos 8 caracteres.';
+      errorBox.hidden = false;
+      return;
+    }
+
+    const submitBtn = $<HTMLButtonElement>('submit-btn');
+    const submitLabel = $('submit-label');
+    submitBtn.disabled = true;
+    submitLabel.textContent = 'Creando cuenta…';
+
+    const result = await registerWithInvite({
+      code,
+      email: String(fd.get('email') ?? ''),
+      name: String(fd.get('name') ?? ''),
+      username: String(fd.get('username') ?? ''),
+      password,
+    });
+
+    if (!result.ok) {
+      submitBtn.disabled = false;
+      submitLabel.textContent = 'Crear cuenta';
+      const msg: Record<string, string> = {
+        invalid_code: 'La invitación ya no es válida. Vuelve a abrir el enlace del email.',
+        invalid_email: 'El email no tiene un formato válido.',
+        invalid_name: 'Introduce tu nombre.',
+        invalid_username: 'El usuario debe tener entre 3 y 30 caracteres (solo letras, números, punto o guion bajo).',
+        username_taken: 'Ese nombre de usuario ya existe. Prueba con otro.',
+        email_taken: 'Ya existe una cuenta con este correo.',
+        email_mismatch: 'El email no coincide con el de la invitación.',
+        weak_password: result.message ?? 'La contraseña es demasiado débil (mínimo 8 caracteres).',
+        signup_failed: result.message ?? 'No hemos podido crear la cuenta. Intenta de nuevo.',
+        server_error: 'Error del servidor. Intenta de nuevo en unos segundos.',
+        unknown: result.message ?? 'Algo ha fallado. Intenta de nuevo.',
+      };
+      errorBox.textContent = msg[result.reason] ?? msg.unknown;
+      errorBox.hidden = false;
+      return;
+    }
+
+    // Redirige a /success
+    window.location.href = '/success';
+  }
+
+  function escapeHtml(s: string) {
+    return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] ?? c));
+  }
+
+  init();
+</script>

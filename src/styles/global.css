@@ -1,0 +1,177 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   Design tokens (extraídos de D:\Pencil\driking.pen — tema claro)
+   ============================================================ */
+:root {
+  /* Backgrounds */
+  --bg-primary: #F5F4F1;
+  --bg-card: #FFFFFF;
+  --bg-muted: #EDECEA;
+
+  /* Borders */
+  --border-subtle: #E5E4E1;
+  --border-strong: #D1D0CD;
+
+  /* Text */
+  --text-primary: #1A1918;
+  --text-secondary: #6D6C6A;
+  --text-tertiary: #9C9B99;
+  --text-inactive: #A8A7A5;
+
+  /* Accents */
+  --accent-blue: #2D7BC5;
+  --accent-blue-light: #E3F0FB;
+  --accent-blue-hover: #256CB0;
+  --accent-green: #3D8A5A;
+  --accent-coral: #D89575;
+  --accent-gold: #F59E0B;
+  --accent-party: #8B5CF6;
+  --accent-error: #B54747;
+
+  /* Shadows */
+  --shadow-card: 0 1px 2px rgba(26, 25, 24, 0.04), 0 1px 3px rgba(26, 25, 24, 0.06);
+  --shadow-card-hover: 0 4px 12px rgba(26, 25, 24, 0.08);
+
+  /* Radii */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+}
+
+@layer base {
+  html {
+    font-family: 'Outfit', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color: var(--text-primary);
+    background-color: var(--bg-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    /* Evita que iOS reescale el texto al cambiar de orientación */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    /* Evita scroll horizontal accidental por overflow */
+    overflow-x: hidden;
+  }
+
+  input, button, textarea, select {
+    font-family: inherit;
+    /* Quita el fondo azul que Safari pone en tap */
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button, a.btn-primary, a.btn-secondary {
+    /* Elimina retardo de 300ms y bloquea zoom por doble-tap */
+    touch-action: manipulation;
+  }
+}
+
+@layer components {
+  /* Botón primario (CTA Crear cuenta / Confirmar) */
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2;
+    @apply font-semibold text-[17px] leading-none;
+    @apply rounded-[14px] px-6 py-4;
+    @apply transition-colors duration-150;
+    background-color: var(--accent-blue);
+    color: #FFFFFF;
+    /* Touch target cómodo (Apple HIG / Material recomiendan ≥44px) */
+    min-height: 52px;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background-color: var(--accent-blue-hover);
+  }
+  .btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* Botón secundario (Ya tengo cuenta, etc.) */
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2;
+    @apply font-semibold text-[17px] leading-none;
+    @apply rounded-[14px] px-6 py-4;
+    @apply transition-colors duration-150;
+    background-color: var(--bg-card);
+    color: var(--text-primary);
+    border: 1px solid var(--border-strong);
+    min-height: 52px;
+  }
+  .btn-secondary:hover:not(:disabled) {
+    background-color: var(--bg-muted);
+  }
+
+  /* Campo de formulario (igual que Email/Contraseña del diseño) */
+  .field {
+    @apply w-full rounded-[14px] px-4 py-4;
+    /* 16px mínimo — por debajo, iOS hace zoom al enfocar el input */
+    @apply text-[16px] font-medium;
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-primary);
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+    /* Altura mínima cómoda para touch */
+    min-height: 52px;
+  }
+  .field::placeholder {
+    color: var(--text-tertiary);
+  }
+  .field:focus {
+    outline: none;
+    border-color: var(--accent-blue);
+    box-shadow: 0 0 0 3px rgba(45, 123, 197, 0.12);
+  }
+  .field[aria-invalid="true"] {
+    border-color: var(--accent-error);
+  }
+
+  /* Tarjeta (Form, info cards) */
+  .card {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+  }
+
+  /* Logo de la marca */
+  .brand-logo {
+    font-family: 'Outfit', sans-serif;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: var(--accent-blue);
+  }
+
+  /* Label de campo */
+  .field-label {
+    @apply block text-[15px] font-medium mb-2;
+    color: var(--text-tertiary);
+  }
+
+  /* Mini banner de error/info */
+  .alert {
+    @apply rounded-[14px] px-4 py-3 text-[14px];
+    border: 1px solid var(--border-subtle);
+  }
+  .alert-error {
+    background-color: #FDECEC;
+    border-color: #F5C2C2;
+    color: #7A2525;
+  }
+  .alert-info {
+    background-color: var(--accent-blue-light);
+    border-color: #C9DFF3;
+    color: #0D2240;
+  }
+  .alert-success {
+    background-color: #E8F5E9;
+    border-color: #BEDFC3;
+    color: #0D2118;
+  }
+}
